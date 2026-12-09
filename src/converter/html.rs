@@ -420,13 +420,15 @@ fn handle_open(state: &mut WalkerState, node: &ego_tree::NodeRef<Node>) {
                 "p" if !state.in_table_cell() => match state.list_stack.last() {
                     // First paragraph of a list item: keep it on the marker line.
                     Some(ctx) if ctx.text_start == state.output.len() => {}
-                    Some(_) => {
+                    // Inside a blockquote the indent would hide the line start from
+                    // handle_text, which then drops the `> ` prefix.
+                    Some(_) if state.blockquote_depth == 0 => {
                         state.both_ensure_newline();
                         let indent = "  ".repeat(state.list_stack.len());
                         state.push_str(&indent);
                         state.plain_push_str(&indent);
                     }
-                    None => state.both_ensure_blank_line(),
+                    _ => state.both_ensure_blank_line(),
                 },
                 "a" => {
                     let href = el.attr("href").unwrap_or("").to_string();
@@ -640,7 +642,7 @@ fn handle_close(state: &mut WalkerState, node: &ego_tree::NodeRef<Node>) {
                 }
             }
             "p" if !state.in_table_cell() => {
-                if state.list_stack.is_empty() {
+                if state.list_stack.is_empty() || state.blockquote_depth > 0 {
                     state.both_ensure_blank_line();
                 } else {
                     state.both_ensure_newline();
@@ -1374,6 +1376,19 @@ mod tests {
         let result = convert_html(html);
         assert!(result.markdown.contains("- Apple\n- Banana\n  ripe\n"));
         assert!(result.markdown.contains("\n\nafter"));
+        assert!(result.plain_text.contains("Apple\nBanana\n  ripe\n"));
+    }
+
+    #[test]
+    fn test_html_list_item_blockquote_keeps_prefix() {
+        let result = convert_html(
+            "<ul><li><p>A</p><blockquote><p>Q</p></blockquote></li><li><p>B</p></li></ul>",
+        );
+        assert!(result.markdown.contains("> Q"));
+
+        let result = convert_html("<ul><li><blockquote><p>Q1</p><p>Q2</p></blockquote></li></ul>");
+        assert!(result.markdown.contains("> Q1"));
+        assert!(result.markdown.contains("> Q2"));
     }
 
     #[test]
