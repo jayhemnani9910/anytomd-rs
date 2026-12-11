@@ -2677,6 +2677,21 @@ mod tests {
     }
 
     #[test]
+    fn test_docx_tab_only_bold_run() {
+        let body = r#"<w:p><w:r><w:t>Total</w:t></w:r><w:r><w:rPr><w:b/></w:rPr><w:tab/></w:r><w:r><w:t>$5.00</w:t></w:r></w:p>"#;
+        let doc = wrap_body(body);
+        let data = build_test_docx(&doc, None, None);
+        let result = DocxConverter
+            .convert(&data, &ConversionOptions::default())
+            .unwrap();
+        assert!(
+            result.markdown.contains("Total\t$5.00"),
+            "md: {:?}",
+            result.markdown
+        );
+    }
+
+    #[test]
     fn test_docx_multiple_runs_joined() {
         let body = r#"<w:p><w:r><w:t xml:space="preserve">Hello </w:t></w:r><w:r><w:t>world</w:t></w:r></w:p>"#;
         let doc = wrap_body(body);

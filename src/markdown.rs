@@ -140,7 +140,7 @@ pub fn format_list_item_plain(level: u8, text: &str) -> String {
 ///
 /// Leading and trailing whitespace is preserved outside the markers for clean output.
 /// Returns the text unchanged if neither bold nor italic.
-/// Returns empty string if the input text (after trimming) is empty.
+/// Returns whitespace-only text unchanged, without markers.
 pub fn wrap_formatting(text: &str, bold: bool, italic: bool) -> String {
     if !bold && !italic {
         return text.to_string();
@@ -148,7 +148,7 @@ pub fn wrap_formatting(text: &str, bold: bool, italic: bool) -> String {
 
     let trimmed = text.trim();
     if trimmed.is_empty() {
-        return String::new();
+        return text.to_string();
     }
 
     let leading = &text[..text.len() - text.trim_start().len()];
